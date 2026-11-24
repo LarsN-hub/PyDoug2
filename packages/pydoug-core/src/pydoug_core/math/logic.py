@@ -75,16 +75,18 @@ def apply_mask(
 @register_operation(category="math", display_name="2D Projection")
 def projection(
     imarray: np.ndarray,
-    Method: Literal["First", "Last", "Thickness"] = "Thickness",
+    Method: Literal["Any", "First", "Last", "Thickness"] = "Thickness",
     Pixel_Size: Annotated[float, {"min": 0, "max": 1000000, "step": 0.0001}] = 1,
 ) -> np.ndarray:
     """
-    Generate a 2D projection of binary 3D image. Can either count all pixels in a column
-    to return thickness or find the height of the first/last pixel in the column to
-    return height. Convenience wrapper around numpy's count_nonzero, argwhere, and flip:
+    Generate a 2D projection of binary 3D image. Can count all pixels in a column
+    to return thickness, find the height of the first/last pixel in the column to
+    return height, or return if a nonzero pixel is present in the column. Convenience
+    wrapper around numpy's count_nonzero, argwhere, flip, and any:
     https://numpy.org/doc/stable/reference/generated/numpy.count_nonzero.html
     https://numpy.org/doc/stable/reference/generated/numpy.argwhere.html
     https://numpy.org/doc/stable/reference/generated/numpy.flip.html
+    https://numpy.org/doc/stable/reference/generated/numpy.any.html
 
     Parameters
     ----------
@@ -92,6 +94,7 @@ def projection(
         The 3D binary image to create a projection from.
     Method: Literal
         The method for creating the projection. Default is "Thickness".
+        - "Any": Return True if a column has any non-zero pixels, else False.
         - "First": Return the position of the first non-zero pixel along the z-axis.
         - "Last": Return the position of the last non-zero pixel along the z-axis.
         - "Thickness": Return the number of non-zero pixels along the z-axis by column.
@@ -111,7 +114,10 @@ def projection(
         print("Image is either RGB or 2D, projection not created!")
         return imarray
 
-    if Method == "First":
+    if Method == "Any":
+        return np.any(imarray, axis=0)
+
+    elif Method == "First":
         return np.argmax(imarray, axis=0) * Pixel_Size
 
     elif Method == "Last":
