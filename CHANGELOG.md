@@ -2,6 +2,9 @@
 
 ### Additions
 * Added darkonlight theme to use dark mode UI with a white canvas if desired.
+* Added delete all button to results log widget.
+* Added automatic markers generation to random walker widget.
+* Added 'any' option to 2D projection widget.
 
 ### Updates
 

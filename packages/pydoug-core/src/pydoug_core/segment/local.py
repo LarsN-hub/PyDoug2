@@ -108,10 +108,18 @@ def local_threshold(
     category="segment",
     display_name="Random Walker",
     array_params=("Markers",),
+    array_param_flags={
+        "Markers": "User_Defined_Markers",
+    },
 )
 def rand_walk(
     imarray: np.ndarray,
-    Markers: np.ndarray,
+    Markers: np.ndarray | None = None,
+    User_Defined_Markers: bool = False,
+    Automatic_Thresholds: tuple[
+        Annotated[float, {"min": -32768, "max": 65535}],
+        Annotated[float, {"min": -32768, "max": 65535}],
+    ] = (50, 200),
     Mode: Literal[
         "Brute Force",
         "Conjugate Gradient",
@@ -121,10 +129,10 @@ def rand_walk(
     Tolerance: Annotated[float, {"min": 0.001, "step": 0.001}] = 0.001,
 ) -> np.ndarray:
     """
-    Segment an image with a random walker algorithm starting from pre-defined image
-    markers. Good for segmenting visually distinct but noisy phases in an image.
-    Accepts an image layer for "Markers" and returns an image layer.
-    Convenience wrapper around scikit-image's segmentation.random_walker:
+    Segment an image with a random walker algorithm starting from pre-defined or
+    automatically generate image markers. Good for segmenting visually distinct but
+    noisy phases in an image. Accepts an image layer for "Markers" and returns an image
+    layer. Convenience wrapper around scikit-image's segmentation.random_walker:
     https://scikit-image.org/docs/stable/api/skimage.segmentation.html#skimage.segmentation.random_walker
 
     Parameters
@@ -134,6 +142,14 @@ def rand_walk(
     Markers: np.ndarray
         The markers to use as seeds for the random walker algorithm. "Markers" must be
         the same size as imarray (but must not be RGB even if imarray is RGB).
+    User_Defined_Markers: bool
+        Whether or not to use "Markers" (True) or attempt to automatically generate
+        markers (False). Default is False.
+        If False, the bounds in "Automatic Thresholds" are used to create markers for
+        the darker and brighter regions of the image.
+    Automatic_Thresholds: tuple[float, float]
+        If "User Defined Markers" is "False", the lower and upper inclusive bounds used
+        to create markers for the darker and brighter regions of the image.
     Mode: Literal["Brute Force", "Conjugate Gradient", "Conjugate Gradient - Jacobi"]
         The mode for solvin the linear system of the algorithm
         - "Brute Force": Fast for small images but very slow for large images.
@@ -152,6 +168,11 @@ def rand_walk(
         The segmented image.
     """
 
+    if User_Defined_Markers and Markers is None:
+        raise ValueError("Markers must be provided if 'User Defined Markers' is True!")
+
+    from math import floor
+
     from skimage.segmentation import random_walker
 
     if Mode == "Brute Force":
@@ -161,9 +182,25 @@ def rand_walk(
     else:
         mode = "cg_j"
 
-    return random_walker(
-        imarray, Markers, Beta, mode, Tolerance, channel_axis=util.chan_axis(imarray)
+    if not User_Defined_Markers:
+        markers: np.ndarray = np.zeros(imarray.shape, dtype=np.uint8)
+        markers[imarray <= min(Automatic_Thresholds)] = 1
+        markers[imarray >= max(Automatic_Thresholds)] = 2
+    else:
+        markers = Markers  # type: ignore
+    markers = util.rgb2gray(markers)
+
+    labels: np.ndarray = random_walker(
+        imarray, markers, Beta, mode, Tolerance, channel_axis=util.chan_axis(imarray)
     )
+    seg_array: np.ndarray = np.zeros(labels.shape, dtype=np.uint8)
+    unique_vals: np.ndarray = np.unique(labels)
+    for index in range(1, len(unique_vals)):
+        seg_array[labels == unique_vals[index]] = (
+            floor((index / (len(unique_vals) - 1)) * 256) - 1
+        )
+
+    return seg_array
 
 
 @register_operation(category="segment", display_name="Chan-Vese")
