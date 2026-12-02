@@ -5,7 +5,9 @@ Widget for displaying values from operations for PyDoug's napari plugin.
 import re
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
+import numpy as np
 from napari.utils.notifications import show_error, show_info
 from psygnal import Signal
 from qtpy.QtWidgets import (
@@ -23,6 +25,10 @@ from pydoug_core.batch.recorder import Recorder
 
 def _safe_name(label: str) -> str:
     return re.sub(r'[<>:"/\\|?*]', "_", label).strip() or "results"
+
+
+def _safe_iter(result: Any) -> list:
+    return list(result) if isinstance(result, np.ndarray) else result
 
 
 @dataclass
@@ -106,7 +112,13 @@ class ResultsLog:
 
         self._count += 1
         entry: LogEntry = LogEntry(
-            label, display, result, dataset or label, units, self._count, step_id
+            label,
+            _safe_iter(display),
+            _safe_iter(result),
+            dataset or label,
+            units,
+            self._count,
+            step_id,
         )
         self.entries.append(entry)
         self.entry_added.emit(entry)
@@ -156,7 +168,15 @@ class ResultsLogWidget(QListWidget):
         text: str = (
             "\n".join(f"  {k}: {v}" for k, v in display.items())
             if isinstance(display, dict)
-            else str(display)
+            else (
+                "\n".join(f"  {val}" for val in display)
+                if (
+                    isinstance(display, list)
+                    or isinstance(display, tuple)
+                    or isinstance(display, np.ndarray)
+                )
+                else str(display)
+            )
         )
         self.addItem(f"{entry.number}. {entry.label}\n{text}")
 
