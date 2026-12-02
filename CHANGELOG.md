@@ -7,6 +7,7 @@
 * Added 'any' option to 2D projection widget.
 
 ### Updates
+* Fixed lazy loading for threshold calculation options.
 
 ## 0.1.5
 
