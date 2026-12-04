@@ -1,3 +1,16 @@
+## 0.1.6
+
+### Additions
+* Added darkonlight theme to use dark mode UI with a white canvas if desired.
+* Added delete all button to results log widget.
+* Added automatic markers generation to random walker widget.
+* Added 'any' option to 2D projection widget.
+
+### Updates
+* Fixed lazy loading for threshold calculation options.
+* Fixed results log display format for iterables (i.e., non-dictionary and non-single value items).
+* Fixed bug in delete all button in results log when deleting multiple results displaying numpy arrays.
+
 ## 0.1.5
 
 ### Additions

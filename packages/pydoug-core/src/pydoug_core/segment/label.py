@@ -89,7 +89,7 @@ def watershed(
         "User_Defined_Markers" is False.
     User_Defined_Markers: bool
         Whether or not to use "Markers" (True) or attempt to automatically generate
-        markers (False). Default is False (requires "Markers").
+        markers (False). Default is False.
         If False, the image is assumed to be binary and markers are automatically
         generated using scipy's ndimage.distance_transform_edt and scikit-image's
         feature.peak_local_max as in this method:

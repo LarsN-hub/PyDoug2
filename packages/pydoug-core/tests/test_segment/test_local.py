@@ -3,6 +3,7 @@ Tests for PyDoug's segment.local module.
 """
 
 import numpy as np
+import pytest
 
 from pydoug_core.segment import local
 
@@ -46,6 +47,9 @@ def test_local_threshold(sample_2dgray_array, sample_3dgray_array) -> None:
 
 def test_rand_walk(sample_arrays) -> None:
 
+    with pytest.raises(ValueError):
+        _ = local.rand_walk(sample_arrays["2dgray"], None, True)
+
     markers1: np.ndarray = np.copy(sample_arrays["2dgray"])
     markers2: np.ndarray = np.copy(sample_arrays["3dgray"])
     markers3: np.ndarray = np.copy(sample_arrays["2drgb"])
@@ -67,10 +71,14 @@ def test_rand_walk(sample_arrays) -> None:
     markers4[markers4 <= 50] = 50
     markers4[(markers4 > 50) & (markers4 < 200)] = 0
 
-    result1: np.ndarray = local.rand_walk(sample_arrays["2dgray"], markers1)
-    result2: np.ndarray = local.rand_walk(sample_arrays["3dgray"], markers2)
-    result3: np.ndarray = local.rand_walk(sample_arrays["2drgb"], markers3[..., 0])
-    result4: np.ndarray = local.rand_walk(sample_arrays["3drgb"], markers4[..., 0])
+    result1: np.ndarray = local.rand_walk(sample_arrays["2dgray"], markers1, True)
+    result2: np.ndarray = local.rand_walk(sample_arrays["3dgray"], markers2, True)
+    result3: np.ndarray = local.rand_walk(
+        sample_arrays["2drgb"], markers3[..., 0], True
+    )
+    result4: np.ndarray = local.rand_walk(
+        sample_arrays["3drgb"], markers4[..., 0], True
+    )
     assert len(np.unique(result1)) == 2
     assert len(np.unique(result2)) == 2
     assert len(np.unique(result3)) == 2
@@ -81,19 +89,31 @@ def test_rand_walk(sample_arrays) -> None:
     assert result4.dtype == np.uint8
 
     result5: np.ndarray = local.rand_walk(
-        sample_arrays["2dgray"], markers1, "Brute Force"
+        sample_arrays["2dgray"],
+        markers1,
+        True,
+        (0, 0),
+        "Brute Force",
     )
     result6: np.ndarray = local.rand_walk(
-        sample_arrays["2dgray"], markers1, "Conjugate Gradient"
+        sample_arrays["2dgray"],
+        markers1,
+        True,
+        (0, 0),
+        "Conjugate Gradient",
     )
     assert len(np.unique(result5)) == 2
     assert len(np.unique(result6)) == 2
     assert result5.dtype == np.uint8
     assert result6.dtype == np.uint8
 
-    result7: np.ndarray = local.rand_walk(sample_arrays["3dgray"], markers5)
+    result7: np.ndarray = local.rand_walk(sample_arrays["3dgray"], markers5, True)
     assert len(np.unique(result7)) == 3
     assert result7.dtype == np.uint8
+
+    result8: np.ndarray = local.rand_walk(sample_arrays["3dgray"])
+    assert len(np.unique(result8)) == 2
+    assert result8.dtype == np.uint8
 
 
 def test_chan_vese_algs() -> None:

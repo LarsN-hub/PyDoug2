@@ -4,6 +4,7 @@ Convert layer types as able.
 
 import numpy as np
 
+from pydoug_core import util
 from pydoug_core.registry import register_operation
 
 __all__ = ["lab2im", "im2lab"]
@@ -29,7 +30,7 @@ def lab2im(labarray: np.ndarray) -> np.ndarray:
         The image array.
     """
 
-    return labarray
+    return labarray.astype(util.min_int_dtype(labarray))
 
 
 @register_operation(

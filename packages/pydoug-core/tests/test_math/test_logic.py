@@ -128,6 +128,7 @@ def test_projection(sample_masks) -> None:
     result2: np.ndarray = logic.projection(sample_masks["3dgray"], "First")
     result3: np.ndarray = logic.projection(sample_masks["3dgray"], "Last")
     result4: np.ndarray = logic.projection(sample_masks["3dgray"])
+    result5: np.ndarray = logic.projection(sample_masks["3dgray"], "Any")
 
     assert np.all(result0 == sample_masks["2drgb"])
     assert np.all(result0_2 == sample_masks["2dgray"])
@@ -139,6 +140,7 @@ def test_projection(sample_masks) -> None:
     assert result2.dtype == np.dtype(np.int64)
     assert result3.dtype == np.dtype(np.int64)
     assert result4.dtype == np.dtype(np.int64)
+    assert result5.dtype == np.dtype(np.bool)
     assert np.all(result1 == result4 * 1.5)
 
 
