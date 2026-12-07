@@ -118,32 +118,51 @@ def bulk(
     if Normalize_by_Slice and not (Perform_Slicewise and util.is3d(imarray)):
         Normalize_by_Slice = False  # pragma: no cover
 
-    def _bulk(values: np.ndarray) -> dict:
+    def _bulk(values: np.ndarray, mask: np.ndarray | None = None) -> dict:
 
-        unique_vals: np.ndarray = np.unique(values)
+        unique_vals: np.ndarray = (
+            np.unique(values[mask]) if mask is not None else np.unique(values)
+        )
         bulk_dict: dict = {}
         for val in unique_vals:
-            bulk_dict[val] = np.count_nonzero(values == val)
+            bulk_dict[val] = (
+                np.count_nonzero(values[mask] == val)
+                if mask is not None
+                else np.count_nonzero(values == val)
+            )
 
         return bulk_dict
 
-    def _norm(bulk_dict: dict) -> dict:
+    def _norm(bulk_dict: dict, mask: np.ndarray | None = None) -> dict:
 
         if Normalization_Method == "Total":
-            dset_tot: int = (
-                imarray[0].size
-                if Normalize_by_Slice and util.is3d(imarray)
-                else imarray.size
-            )
+            if mask is not None:
+                dset_tot = (
+                    np.count_nonzero(mask, axis=((1, 2) if util.is3d(mask) else None))
+                    if Normalize_by_Slice and util.is3d(imarray)
+                    else np.count_nonzero(mask)
+                )  # type: ignore
+            else:
+                dset_tot: int = (
+                    imarray[0].size
+                    if Normalize_by_Slice and util.is3d(imarray)
+                    else imarray.size
+                )
             for key in bulk_dict.keys():
                 if key != slice_key:
                     bulk_dict[key] /= dset_tot
 
         elif Normalization_Method == "Segmented":
+            eval_array: np.ndarray = imarray != 0
+            if mask is not None:
+                eval_array[np.logical_not(mask)] = 0
             seg_tot: np.integer | np.ndarray = (
-                np.count_nonzero(imarray, axis=(1, 2))
+                np.count_nonzero(
+                    eval_array,
+                    axis=((1, 2) if util.is3d(eval_array) else None),
+                )
                 if Normalize_by_Slice and util.is3d(imarray)
-                else np.count_nonzero(imarray)
+                else np.count_nonzero(eval_array)
             )
             for key in bulk_dict.keys():
                 if key != slice_key:
@@ -153,8 +172,12 @@ def bulk(
             for key in bulk_dict.keys():
                 if key != slice_key:
                     eval_array: np.ndarray = imarray == key
+                    if mask is not None:
+                        eval_array[np.logical_not(mask)] = 0
                     phs_tot: np.integer | np.ndarray = (
-                        np.count_nonzero(eval_array, axis=(1, 2))
+                        np.count_nonzero(
+                            eval_array, axis=((1, 2) if util.is3d(eval_array) else None)
+                        )
                         if Normalize_by_Slice and util.is3d(imarray)
                         else np.count_nonzero(eval_array)
                     )
@@ -174,7 +197,7 @@ def bulk(
             bulk_dict[val] = np.empty(imarray.shape[0])
         for index in range(0, imarray.shape[0]):
             cur_bulk_dict: dict = (
-                _bulk(imarray[index][util.prep_mask(imarray, Mask)[index]])
+                _bulk(imarray[index], util.prep_mask(imarray, Mask)[index])
                 if Apply_Mask and Mask is not None
                 else _bulk(imarray[index])
             )
@@ -184,7 +207,11 @@ def bulk(
                 )
 
         if Normalize:
-            bulk_dict = _norm(bulk_dict)
+            bulk_dict = (
+                _norm(bulk_dict, util.prep_mask(imarray, Mask))
+                if Apply_Mask and Mask is not None
+                else _norm(bulk_dict)
+            )
             for key in bulk_dict.keys():
                 units[key] = None if key != slice_key else units[slice_key]
             if Normalization_Method == "Total":
@@ -256,13 +283,17 @@ def bulk(
 
         return PlotResult(fig, bulk_dict, (slice_key,), units=units)
 
-    if Apply_Mask and Mask is not None:
-        bulk_dict: dict = _bulk(imarray[util.prep_mask(imarray, Mask)])
-    else:
-        bulk_dict = _bulk(imarray)
-
+    bulk_dict: dict = (
+        _bulk(imarray, util.prep_mask(imarray, Mask))
+        if Apply_Mask and Mask is not None
+        else _bulk(imarray)
+    )
     if Normalize:
-        bulk_dict = _norm(bulk_dict)
+        bulk_dict = (
+            _norm(bulk_dict, util.prep_mask(imarray, Mask))
+            if Apply_Mask and Mask is not None
+            else _norm(bulk_dict)
+        )
         for key in bulk_dict.keys():
             units[key] = None if key != slice_key else units[slice_key]
     else:

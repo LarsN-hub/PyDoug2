@@ -976,28 +976,67 @@ def test_bulk_plot(sample_masks) -> None:
         Mask=test_mask,
         Perform_Slicewise=True,
     )
+    result25 = measure.bulk(
+        sample_masks["3dgray"],
+        Pixel_Size=2,
+        Normalize=True,
+        Apply_Mask=True,
+        Mask=test_mask,
+        Perform_Slicewise=True,
+    )
+    result26 = measure.bulk(
+        sample_masks["3dgray"],
+        Pixel_Size=2,
+        Normalize=True,
+        Normalization_Method="Segmented",
+        Apply_Mask=True,
+        Mask=test_mask,
+        Perform_Slicewise=True,
+    )
+    result27 = measure.bulk(
+        sample_masks["3dgray"],
+        Pixel_Size=2,
+        Normalize=True,
+        Normalization_Method="Phase",
+        Apply_Mask=True,
+        Mask=test_mask,
+        Perform_Slicewise=True,
+    )
 
     assert isinstance(result22, PlotResult)
     assert isinstance(result23, PlotResult)
     assert isinstance(result24, PlotResult)
+    assert isinstance(result25, PlotResult)
+    assert isinstance(result26, PlotResult)
+    assert isinstance(result27, PlotResult)
     for index, key in enumerate(list(result22.data.keys())):
         assert isinstance(result22.data[key], np.ndarray)
         assert isinstance(result23.data[key], np.ndarray)
         assert isinstance(result24.data[key], np.ndarray)
+        assert isinstance(result25.data[key], np.ndarray)
+        assert isinstance(result26.data[key], np.ndarray)
+        assert isinstance(result27.data[key], np.ndarray)
         if index == 0:
             length: int = result22.data[key].size  # type: ignore
         assert result22.data[key].size == length  # type: ignore
         assert result23.data[key].size == length  # type: ignore
         assert result24.data[key].size == length  # type: ignore
+        assert result25.data[key].size == length  # type: ignore
+        assert result26.data[key].size == length  # type: ignore
+        assert result27.data[key].size == length  # type: ignore
         if key != "Slice":
             assert np.all(result22.data[key] >= 0)  # type: ignore
             assert np.all(result23.data[key] >= 0)  # type: ignore
             assert np.all(result24.data[key] >= 0)  # type: ignore
+            assert np.all(result25.data[key] >= 0)  # type: ignore
+            assert np.all(result26.data[key] >= 0)  # type: ignore
+            assert np.all(result27.data[key] >= 0)  # type: ignore
             assert np.all(result22.data[key] == result23.data[key] * 2)  # type: ignore
             assert np.all(result22.data[key] == result24.data[key] * 4)  # type: ignore
             assert np.all(result22.data[key] <= result01.data[key])  # type: ignore
             assert np.all(result23.data[key] <= result02.data[key])  # type: ignore
             assert np.all(result24.data[key] <= result03.data[key])  # type: ignore
+            assert np.all(result25.data[key] <= 1)  # type: ignore
         else:
             assert np.all(
                 result22.data[key] == np.arange(0, sample_masks["3dgray"].shape[0])
@@ -1007,6 +1046,15 @@ def test_bulk_plot(sample_masks) -> None:
             )  # type: ignore
             assert np.all(
                 result24.data[key] == np.arange(0, sample_masks["3dgray"].shape[0])
+            )  # type: ignore
+            assert np.all(
+                result25.data[key] == np.arange(0, sample_masks["3dgray"].shape[0])
+            )  # type: ignore
+            assert np.all(
+                result26.data[key] == np.arange(0, sample_masks["3dgray"].shape[0])
+            )  # type: ignore
+            assert np.all(
+                result27.data[key] == np.arange(0, sample_masks["3dgray"].shape[0])
             )  # type: ignore
 
 

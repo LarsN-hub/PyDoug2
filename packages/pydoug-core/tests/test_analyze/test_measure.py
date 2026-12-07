@@ -34,10 +34,10 @@ def test_fractal_dim(sample_masks) -> None:
 
     result00: PlotResult = measure.fractal_dim(np.zeros((10, 10), np.bool))
     result01: PlotResult = measure.fractal_dim(
-        np.random.randint(0, 2, (100, 100), np.bool)
+        np.random.randint(0, 2, (100, 100), dtype=np.bool)
     )
     result02: PlotResult = measure.fractal_dim(
-        np.random.randint(0, 2, (100, 100, 100), np.bool)
+        np.random.randint(0, 2, (100, 100, 100), dtype=np.bool)
     )
     assert isinstance(result00, PlotResult)
     assert isinstance(result01, PlotResult)
