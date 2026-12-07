@@ -11,7 +11,7 @@
 * Fixed lazy loading for threshold calculation options.
 * Fixed results log display format for iterables (i.e., non-dictionary and non-single value items).
 * Fixed bug in delete all button in results log when deleting multiple results displaying numpy arrays.
-* Fixed bug in mask application to normalized bulk measurements.
+* Fixed bug in mask application to normalized bulk and surface measurements.
 
 ## 0.1.5
 

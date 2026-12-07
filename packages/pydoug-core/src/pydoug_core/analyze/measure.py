@@ -429,13 +429,11 @@ def surf(
     if Normalize_by_Slice and not (Perform_Slicewise and util.is3d(imarray)):
         Normalize_by_Slice = False  # pragma: no cover
 
-    def _surf(values: np.ndarray, apply_mask: bool, mask: np.ndarray | None) -> dict:
+    def _surf(values: np.ndarray, mask: np.ndarray | None = None) -> dict:
 
-        if apply_mask and mask is not None:
-            mask = util.prep_mask(values, mask)
-            unique_vals: np.ndarray = np.unique(values[mask])
-        else:
-            unique_vals: np.ndarray = np.unique(values)
+        unique_vals: np.ndarray = (
+            np.unique(values[mask]) if mask is not None else np.unique(values)
+        )
         if unique_vals.size == 1:
             return {unique_vals[0]: 0}
         elif unique_vals.size == 2:
@@ -445,6 +443,8 @@ def surf(
 
         for val in unique_vals:
             bw_values: np.ndarray = values == val
+            if mask is not None:
+                bw_values[np.logical_not(mask)] = 0
             shift_arrays: list[np.ndarray] = []
             tot_count = 0
             if util.is3d(values):
@@ -472,7 +472,11 @@ def surf(
                 shift_arrays.append(np.hstack((bw_values[:, 1:], bw_values[:, -1:])))
                 shift_arrays.append(np.hstack((bw_values[:, :1], bw_values[:, :-1])))
             for array in shift_arrays:
-                tot_count += np.count_nonzero(array * np.logical_not(bw_values))
+                tot_count += (
+                    np.count_nonzero(array * np.logical_not(bw_values) * mask)
+                    if mask is not None
+                    else np.count_nonzero(array * np.logical_not(bw_values))
+                )
             surf_dict[val] = tot_count
             if val != 0 and "Total" in surf_dict.keys():
                 surf_dict["Total"] += tot_count
@@ -504,28 +508,17 @@ def surf(
             "Specific - Segmented",
             "Specific - Total",
         ):
-            if Measurement == "Area":
-                bulk_result: PlotResult | ValueResult = bulk(
-                    imarray,
-                    "Volume",
-                    Pixel_Size=Pixel_Size,
-                    Apply_Mask=Apply_Mask,
-                    Mask=Mask,
-                    Perform_Slicewise=(
-                        Normalize_by_Slice and Perform_Slicewise and util.is3d(imarray)
-                    ),
-                )
-            else:
-                bulk_result: PlotResult | ValueResult = bulk(
-                    imarray,
-                    "Area",
-                    Pixel_Size=Pixel_Size,
-                    Apply_Mask=Apply_Mask,
-                    Mask=Mask,
-                    Perform_Slicewise=(
-                        Normalize_by_Slice and Perform_Slicewise and util.is3d(imarray)
-                    ),
-                )
+            measurement: str = "Volume" if Measurement == "Area" else "Area"
+            bulk_result: PlotResult | ValueResult = bulk(
+                imarray,
+                measurement,
+                Pixel_Size=Pixel_Size,
+                Apply_Mask=Apply_Mask,
+                Mask=Mask,
+                Perform_Slicewise=(
+                    Normalize_by_Slice and Perform_Slicewise and util.is3d(imarray)
+                ),
+            )
             if isinstance(bulk_result, ValueResult):
                 bulk_dict: dict = bulk_result.values  # type: ignore
             else:
@@ -540,6 +533,7 @@ def surf(
                     val != 0 or Normalization_Method == "Specific - Total"
                 ) and val != slice_key:
                     dset_tot += bulk_dict[val]
+
             if Normalization_Method == "Specific - Phase":
                 if "Total" in norm_keys:
                     norm_keys.remove("Total")
@@ -566,6 +560,7 @@ def surf(
                 for val in surf_dict.keys():
                     if val != slice_key:
                         surf_dict[val] /= dset_tot
+
         elif Normalization_Method == "Phase":
             if "Total" in norm_keys:
                 norm_keys.remove("Total")
@@ -601,8 +596,9 @@ def surf(
                             else:
                                 surf_dict[new_name] = surf_dict[key].copy()
                             surf_dict[new_name] /= phase_tot
+
         else:
-            tot_key = "Total" if "Total" in surf_dict.keys() else 0
+            tot_key: str | int = "Total" if "Total" in surf_dict.keys() else 0
             dset_tot = (
                 np.sum(surf_dict[tot_key])
                 if (
@@ -639,10 +635,11 @@ def surf(
         if Apply_Mask and Mask is not None:
             Mask = util.prep_mask(imarray, Mask)
         for index in range(0, imarray.shape[0]):
-            if Apply_Mask and Mask is not None:
-                cur_surf_dict: dict = _surf(imarray[index], Apply_Mask, Mask[index])
-            else:
-                cur_surf_dict: dict = _surf(imarray[index], False, None)
+            cur_surf_dict: dict = (
+                _surf(imarray[index], Mask[index])
+                if Apply_Mask and Mask is not None
+                else _surf(imarray[index])
+            )
             for key in cur_surf_dict.keys():
                 surf_dict[key][index] = (
                     cur_surf_dict[key] if key in cur_surf_dict.keys() else 0
@@ -703,7 +700,6 @@ def surf(
                             surf_dict[key] *= 2 / 3
                         elif Correct_Overestimation and Measurement == "Perimeter":
                             surf_dict[key] *= np.pi / 4
-
             surf_dict = _norm(surf_dict)
 
         else:
@@ -752,8 +748,11 @@ def surf(
 
         return PlotResult(fig, surf_dict, (slice_key,), units=units)
 
-    surf_dict: dict = _surf(imarray, Apply_Mask, Mask)
-
+    surf_dict: dict = (
+        _surf(imarray, util.prep_mask(imarray, Mask))
+        if Apply_Mask and Mask is not None
+        else _surf(imarray)
+    )
     if Normalize:
         if Normalization_Method in (
             "Specific - Phase",
@@ -769,7 +768,6 @@ def surf(
         else:
             for key in list(surf_dict.keys()):
                 units[key] = None if key != slice_key else units[slice_key]
-
         surf_dict = _norm(surf_dict)
 
     else:
