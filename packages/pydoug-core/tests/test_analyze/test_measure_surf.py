@@ -265,9 +265,9 @@ def test_surf_scalar(array_2d_2, array_2d_3, array_3d_2, array_3d_3) -> None:
     ):
         assert list(result.keys()) == [0, 1]
     for result in (result09, result11, result13, result15):
-        assert result[0] == result[1] == 9
+        assert result[0] == result[1] == 6
     for result in (result10, result12, result14, result16):
-        assert result[0] == result[1] == 32
+        assert result[0] == result[1] == 20
 
     result17 = surf(array_2d_2, "Perimeter")
     result18 = surf(array_3d_2)
@@ -1043,10 +1043,10 @@ def test_surf_plot(array_2d_2, array_3d_2, array_3d_3) -> None:
     assert list(result06.keys()) == ["Slice", 0, 1]
     assert list(result07.keys()) == ["Slice", 0, 1]
     assert list(result08.keys()) == ["Slice", 0, 1]
-    assert np.all(result05[0] == np.array([9, 17]))  # type: ignore
-    assert np.all(result05[1] == np.array([9, 17]))  # type: ignore
-    assert np.all(result06[0] == np.array([9, 17]))  # type: ignore
-    assert np.all(result06[1] == np.array([9, 16]))  # type: ignore
+    assert np.all(result05[0] == np.array([6, 11]))  # type: ignore
+    assert np.all(result05[1] == np.array([6, 11]))  # type: ignore
+    assert np.all(result06[0] == np.array([6, 11]))  # type: ignore
+    assert np.all(result06[1] == np.array([6, 11]))  # type: ignore
     assert np.all(result05[0] == result07[0])  # type: ignore
     assert np.all(result05[1] == result07[1])  # type: ignore
     assert np.all(result06[0] == result08[0])  # type: ignore

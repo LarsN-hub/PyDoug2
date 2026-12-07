@@ -43,40 +43,47 @@ def calc_thresholds(
         The threshold value(s).
     """
 
-    from skimage.filters import (
-        threshold_isodata,
-        threshold_li,
-        threshold_mean,
-        threshold_minimum,
-        threshold_multiotsu,
-        threshold_otsu,
-        threshold_triangle,
-        threshold_yen,
-    )
-
     if imarray.size == 0:
         return 0
 
     thresh_vals: Any = None
     if Method == "Isodata":
+        from skimage.filters import threshold_isodata
+
         thresh_vals = threshold_isodata(imarray, Bin_Count)
     if Method == "Li":
+        from skimage.filters import threshold_li
+
         thresh_vals = threshold_li(imarray)
     if Method == "Mean":
+        from skimage.filters import threshold_mean
+
         thresh_vals = threshold_mean(imarray)
     if Method == "Minimum":
+        from skimage.filters import threshold_minimum
+
         thresh_vals = threshold_minimum(imarray, Bin_Count, Max_Iteration_Count)
     if Method == "Otsu":
         if Otsu_Classes > 2:
             if np.unique(imarray).size < Otsu_Classes:
+                from skimage.filters import threshold_otsu
+
                 thresh_vals = threshold_otsu(imarray, Bin_Count)
             else:
+                from skimage.filters import threshold_multiotsu
+
                 thresh_vals = threshold_multiotsu(imarray, Otsu_Classes, Bin_Count)
         else:
+            from skimage.filters import threshold_otsu
+
             thresh_vals = threshold_otsu(imarray, Bin_Count)
     if Method == "Triangle":
+        from skimage.filters import threshold_triangle
+
         thresh_vals = threshold_triangle(imarray, Bin_Count)
     if Method == "Yen":
+        from skimage.filters import threshold_yen
+
         thresh_vals = threshold_yen(imarray, Bin_Count)
 
     return thresh_vals
