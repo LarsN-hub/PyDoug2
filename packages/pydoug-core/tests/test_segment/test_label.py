@@ -3,6 +3,7 @@ Tests for PyDoug's segment.label module.
 """
 
 import numpy as np
+import pytest
 from scipy.ndimage import distance_transform_edt
 from skimage.feature import peak_local_max
 from skimage.measure import label as conn_label
@@ -11,9 +12,11 @@ from skimage.morphology import ball, disk
 from pydoug_core.segment import label
 
 
-def test_connectivity(sample_3dgray_array) -> None:
+def test_connectivity(sample_3dgray_array, sample_3drgb_array) -> None:
 
-    result: np.ndarray = label.connectivity(sample_3dgray_array >= 128)
+    with pytest.raises(ValueError):
+        _ = label.connected(sample_3drgb_array)
+    result: np.ndarray = label.connected(sample_3dgray_array >= 128)
     assert isinstance(result, np.ndarray)
     assert np.issubdtype(result.dtype, np.integer)
     assert len(np.unique(result)) > 1
@@ -34,7 +37,8 @@ def test_watershed(sample_masks) -> None:
     mark_2d: np.ndarray = conn_label(mask_2d)  # type: ignore
     mark_3d: np.ndarray = conn_label(mask_3d)  # type: ignore
 
-    result0: np.ndarray = label.watershed(sample_masks["2drgb"])
+    with pytest.raises(ValueError):
+        _ = label.watershed(sample_masks["2drgb"])
     result1: np.ndarray = label.watershed(sample_masks["2dgray"])
     result2: np.ndarray = label.watershed(sample_masks["3dgray"])
     result3: np.ndarray = label.watershed(dist_2d, mark_2d, True)
@@ -60,7 +64,6 @@ def test_watershed(sample_masks) -> None:
         dist_3d, mark_3d, True, False, Perform_Slicewise=True
     )
 
-    assert np.all(result0 == sample_masks["2drgb"])
     assert result1.dtype == np.int32
     assert result2.dtype == np.int32
     assert result3.dtype == np.int32
