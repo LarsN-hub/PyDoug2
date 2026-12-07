@@ -5,6 +5,7 @@
 * Added delete all button to results log widget.
 * Added automatic markers generation to random walker widget.
 * Added 'any' option to 2D projection widget.
+* Added option to correct small feature exclusion through overreach in watershed widget.
 
 ### Updates
 * Fixed lazy loading for threshold calculation options.

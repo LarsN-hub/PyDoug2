@@ -7,8 +7,9 @@ from typing import Annotated, Literal
 import numpy as np
 
 from pydoug_core.registry import register_operation
+from pydoug_core.util import is3d, isrgb
 
-__all__ = ["connectivity", "watershed"]
+__all__ = ["connected", "watershed"]
 
 
 @register_operation(
@@ -16,7 +17,7 @@ __all__ = ["connectivity", "watershed"]
     display_name="Connectivity Label",
     output_kind="labels",
 )
-def connectivity(
+def connected(
     imarray: np.ndarray,
     Connectivity: Literal[1, 2, 3] = 2,
     Background: Annotated[int, {"min": 0}] = 0,
@@ -50,6 +51,9 @@ def connectivity(
         The labeled segmented image.
     """
 
+    if isrgb(imarray):
+        raise ValueError("Image must not be RGB for connectivity labeling!")
+
     from skimage.measure import label as conn_label
 
     return conn_label(imarray, Background, connectivity=Connectivity)  # type: ignore
@@ -73,6 +77,7 @@ def watershed(
     Automatic_Radius: Annotated[int, {"min": 1}] = 3,
     Connectivity: Literal[1, 2, 3] = 1,
     Compactness: Annotated[float, {"min": 0}] = 0,
+    Correct_Overreach: bool = True,
     Watershed_Line: bool = False,
     Perform_Slicewise: bool = False,
 ) -> np.ndarray:
@@ -113,6 +118,11 @@ def watershed(
     Compactness: float
         The compactness of the watershed labeling. If > 0, compact watershed labeling is
         performed.
+    Correct_Overreach: bool
+        When using the automatically generated markers with a defined radius, objects
+        that are smaller than the radius may be excluded and treated as background.
+        Leave as True to add these areas back in after watershed labeling with simple
+        connectivity labeling. Set to False to keep them excluded.
     Watershed_Line: bool
         Whether or not to separate the watershed domains with a background line.
         Default is False.
@@ -126,11 +136,8 @@ def watershed(
         The image after watershed labeling.
     """
 
-    from pydoug_core.util import is3d, isrgb
-
     if isrgb(imarray):
-        print("Image is RGB, watershed not performed!")
-        return imarray
+        raise ValueError("Image must not be RGB for watershed labeling!")
 
     from scipy.ndimage import distance_transform_edt
     from skimage.feature import peak_local_max
@@ -144,17 +151,11 @@ def watershed(
     def _watershed(
         imarray,
         Markers,
-        User_Defined_Markers,
-        Use_Negative_Image,
-        Automatic_Radius,
-        Connectivity,
-        Compactness,
-        Watershed_Line,
     ) -> np.ndarray:
 
         if User_Defined_Markers:
             if Use_Negative_Image:
-                return ws(
+                wsarray: np.ndarray = ws(
                     (
                         -imarray
                         if imarray.dtype != np.dtype(np.bool)
@@ -163,37 +164,49 @@ def watershed(
                     Markers,
                     Connectivity,
                     mask=imarray.astype(np.bool),
-                    compactness=Compactness,
+                    compactness=Compactness,  # type: ignore
                     watershed_line=Watershed_Line,
                 )
             else:
-                return ws(
+                wsarray = ws(
                     imarray,
                     Markers,
                     Connectivity,
                     mask=imarray.astype(np.bool),
-                    compactness=Compactness,
+                    compactness=Compactness,  # type: ignore
                     watershed_line=Watershed_Line,
                 )
 
-        if is3d(imarray):
-            footprint = ball(Automatic_Radius)
         else:
-            footprint = disk(Automatic_Radius)
-        distance: np.ndarray = distance_transform_edt(imarray)  # type: ignore
-        peak_coords: np.ndarray = peak_local_max(distance, footprint=footprint)
-        water_mask_array: np.ndarray = np.zeros(distance.shape, dtype=np.bool)
-        water_mask_array[tuple(peak_coords.T)] = True
-        markers: np.ndarray = conn_label(water_mask_array)  # type: ignore
+            if is3d(imarray):
+                footprint = ball(Automatic_Radius)
+            else:
+                footprint = disk(Automatic_Radius)
+            distance: np.ndarray = distance_transform_edt(imarray)  # type: ignore
+            peak_coords: np.ndarray = peak_local_max(distance, footprint=footprint)
+            water_mask_array: np.ndarray = np.zeros(distance.shape, dtype=np.bool)
+            water_mask_array[tuple(peak_coords.T)] = True
+            markers: np.ndarray = conn_label(water_mask_array)  # type: ignore
+            wsarray = ws(
+                -distance,
+                markers,
+                Connectivity,
+                mask=imarray,
+                compactness=Compactness,  # type: ignore
+                watershed_line=Watershed_Line,
+            )
 
-        return ws(
-            -distance,
-            markers,
-            Connectivity,
-            mask=imarray,
-            compactness=Compactness,
-            watershed_line=Watershed_Line,
-        )
+        if Correct_Overreach:
+            if np.any((wsarray == 0) & np.bool(imarray)):
+                extra_labs: np.ndarray = conn_label(
+                    ((wsarray == 0) & np.bool(imarray)), connectivity=Connectivity
+                )  # type: ignore
+                add_array: np.ndarray = np.zeros(wsarray.shape, wsarray.dtype)
+                add_array[extra_labs > 0] = np.max(wsarray)
+                extra_labs += add_array
+                wsarray += extra_labs
+
+        return wsarray
 
     if Perform_Slicewise and is3d(imarray):
         wsarray: np.ndarray = np.empty(imarray.shape, np.int32)
@@ -202,26 +215,8 @@ def watershed(
                 markers: np.ndarray | None = Markers[index]
             else:
                 markers = None
-            wsarray[index] = _watershed(
-                imarray[index],
-                markers,
-                User_Defined_Markers,
-                Use_Negative_Image,
-                Automatic_Radius,
-                Connectivity,
-                Compactness,
-                Watershed_Line,
-            )
+            wsarray[index] = _watershed(imarray[index], markers)
 
         return wsarray
 
-    return _watershed(
-        imarray,
-        Markers,
-        User_Defined_Markers,
-        Use_Negative_Image,
-        Automatic_Radius,
-        Connectivity,
-        Compactness,
-        Watershed_Line,
-    )
+    return _watershed(imarray, Markers)
