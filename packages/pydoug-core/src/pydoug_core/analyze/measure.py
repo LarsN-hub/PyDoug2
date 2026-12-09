@@ -194,7 +194,7 @@ def bulk(
         )
         bulk_dict = {slice_key: np.arange(0, imarray.shape[0])}
         for val in unique_vals:
-            bulk_dict[val] = np.empty(imarray.shape[0])
+            bulk_dict[val] = np.zeros(imarray.shape[0])
         for index in range(0, imarray.shape[0]):
             cur_bulk_dict: dict = (
                 _bulk(imarray[index], util.prep_mask(imarray, Mask)[index])
@@ -620,9 +620,9 @@ def surf(
         )
         surf_dict = {slice_key: np.arange(0, imarray.shape[0])}
         if unique_vals.size > 2:
-            surf_dict["Total"] = np.empty(imarray.shape[0])
+            surf_dict["Total"] = np.zeros(imarray.shape[0])
         for val in unique_vals:
-            surf_dict[val] = np.empty(imarray.shape[0])
+            surf_dict[val] = np.zeros(imarray.shape[0])
             if unique_vals.size > 2 and Include_Phase_Breakdown:
                 for contact_val in unique_vals:
                     if (
@@ -630,7 +630,7 @@ def surf(
                         and f"{contact_val}/{val}" not in surf_dict.keys()
                         and f"{val}/{contact_val}" not in surf_dict.keys()
                     ):
-                        surf_dict[f"{val}/{contact_val}"] = np.empty(imarray.shape[0])
+                        surf_dict[f"{val}/{contact_val}"] = np.zeros(imarray.shape[0])
 
         if Apply_Mask and Mask is not None:
             Mask = util.prep_mask(imarray, Mask)

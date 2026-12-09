@@ -1,3 +1,8 @@
+## 0.1.7
+
+### Updates
+* Fixed a small bug in the surface measurement widget where 0 values were returned as random values from an empty numpy array.
+
 ## 0.1.6
 
 ### Additions
