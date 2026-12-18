@@ -38,22 +38,23 @@ Note, currently only available on Windows, Linux coming soon!
 1. Navigate to the "Releases" section of the GitHub page.
 2. Find the most recent release.
 3. Download the "PyDoug.zip" file from the "Assets" section at the bottom of the release.
-4. Move the zip file to wherever you would like and extract it.
+4. Move the zip file to wherever you would like and extract it (this should take some time as the file contains Python and all the required libraries for PyDoug to operate).
 5. After extraction there will be a new folder named "PyDoug" with the "PyDoug.exe" executable file inside next to a folder named "_internal". Run PyDoug by double-clicking this executable file (no program install is required, everything runs out of the "_internal" folder).
 6. IMPORTANT: DO NOT remove the .exe file or the "_internal" folder from the PyDoug folder.
 7. The .exe file can be pinned to your Start menu or taskbar for easy access if you wish.
 
 **`pip` Install**
 
-1. Ensure that you have python 3.13 installed on your machine. Open up a terminal and use `python` to ensure it launches.
-2. Open your terminal and navigate to the folder where you keep python virtual environments.
-3. Create a fresh virtual environment (on Windows: `python -m venv PyDoug`).
-4. Activate the environment (on Windows: `PyDoug\Scripts\activate`).
-5. Install your preferred Qt backend: `pip install pyside6` or `pip install pyqt6`.
-6. Use `pip install pydoug-core pydoug-napari` to install PyDoug.
-7. Launch napari with `napari` and then activate the PyDoug plugin in the plugins menu.
-8. For subsequent launches, just activate the vritual environment and use `napari` as above.
-9. To update, use `pip install --upgrade pydoug-core pydoug-napari`.
+1. Ensure that you have python 3.13 installed on your machine.
+2. Open a terminal and use `python` to ensure that that (1) python launches and (2) the version is 3.13.
+3. In your terminal, navigate to the folder where you keep python virtual environments.
+4. Create a fresh virtual environment (on Windows: `python -m venv PyDoug`).
+5. Activate the environment (on Windows: `PyDoug\Scripts\activate`).
+6. Install your preferred Qt backend: `pip install pyside6` or `pip install pyqt6`.
+7. Use `pip install pydoug-core pydoug-napari` to install PyDoug.
+8. Launch napari with `napari` and then activate the PyDoug plugin in the plugins menu.
+9. For subsequent launches, just activate the vritual environment and use `napari` as above.
+10. To update, use `pip install --upgrade pydoug-core pydoug-napari`.
 
 **Developers**:
 
@@ -61,7 +62,7 @@ Note, currently only available on Windows, Linux coming soon!
 2. Clone the github repository to your computer: `git clone https://github.com/LarsN-hub/PyDoug2.git`
 3. After activating the environment and navigating to the repository's top directory (PyDoug2), run the dev-setup.sh script (Windows users can do so using `& "C:\Program Files\Git\bin\bash.exe" dev-setup.sh` if Git is installed) to install all required dependencies and to install PyDoug's packages in editable mode.
 4. Launch napari with `napari` in the terminal in the activated python environment and then activate the PyDoug plugin from napari's "Plugins" menu on the top left.
-5. If there are any problems, try re-installing PyDoug's packages in editable mode (`pip install -e packages/pydoug-core --force-reinstall --no-deps` and `pip install -e packages/pydoug-napari[testing] --force-reinstall --no-deps`) as this is sometimes not accomplished properly from the setup script.
+5. If there are any problems, try re-installing PyDoug's packages in editable mode (`pip install -e packages/pydoug-core packages/pydoug-napari[testing] --force-reinstall --no-deps`) as this is sometimes not accomplished properly from the setup script.
 
 ### Using PyDoug
 
